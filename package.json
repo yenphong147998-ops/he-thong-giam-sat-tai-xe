@@ -1,6 +1,6 @@
 {
   "name": "driver-monitor",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Giám sát trạng thái tài xế: phát hiện ngủ gật và mất tập trung ngay trong trình duyệt.",
