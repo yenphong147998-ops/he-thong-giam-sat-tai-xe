@@ -37,18 +37,17 @@ header p{margin:6px 0 0;color:var(--mute);max-width:62ch}
 @media(prefers-reduced-motion:reduce){.stage.alarm{animation:none}}
 .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 .controls .extra{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.controls .extra #bCal{grid-column:1/-1}
 .controls:has(#bStop:disabled) .extra{display:none}
-button,.file,a.btn{font:600 16px "Be Vietnam Pro",sans-serif;min-height:48px;padding:0 18px;border-radius:14px;border:2px solid transparent;background:var(--tonal);color:var(--brand);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-button svg,.file svg,a.btn svg{flex:none}
+button,a.btn{font:600 16px "Be Vietnam Pro",sans-serif;min-height:48px;padding:0 18px;border-radius:14px;border:2px solid transparent;background:var(--tonal);color:var(--brand);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button svg,a.btn svg{flex:none}
 a.btn{text-decoration:none;min-height:44px}
 button.pri{background:var(--brand);color:var(--on-brand);box-shadow:0 4px 10px color-mix(in srgb,var(--brand) 30%,transparent)}
 button.out{background:var(--panel);color:var(--ink);border-color:var(--ink)}
 button.sm{min-height:36px;padding:0 14px;font-size:14px;font-weight:500;background:var(--panel);color:var(--mute);border:1px solid var(--line);border-radius:10px}
 button.sm.del{color:var(--bad)}
-button:focus-visible,a.btn:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+button:focus-visible,a.btn:focus-visible:focus-within,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--info);outline-offset:2px}
 button:disabled{opacity:.5;cursor:default;box-shadow:none}
-.file{position:relative}
-.file input{position:absolute;opacity:0;width:1px;height:1px}
 .steps{list-style:none;counter-reset:s;margin:14px 0 0;padding:14px 16px;background:var(--sunk);border-radius:14px;display:grid;gap:10px;font-size:15px}
 .steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start}
 .steps li::before{content:counter(s);flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;background:var(--brand);color:var(--on-brand);font:700 13px/24px "Be Vietnam Pro",sans-serif;text-align:center}
@@ -73,7 +72,7 @@ button:disabled{opacity:.5;cursor:default;box-shadow:none}
 .demo p{margin:0;font-size:13px;color:var(--mute)}.demo p b{display:block;color:var(--ink);font-size:15px}
 .demo .chips{display:flex;flex-wrap:wrap;gap:8px}
 button.chip{min-height:40px;padding:0 16px;font-size:14px;font-weight:600;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px}
-body:has(#bStop:not(:disabled)) .demo .chips{opacity:.5;pointer-events:none}
+body:has(#bStop:not(:disabled)) .demo{display:none}
 @media(max-width:700px){.grps{grid-template-columns:minmax(0,1fr)!important}}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .head h2{margin:0}.head span{display:flex;gap:8px}
@@ -136,7 +135,7 @@ body.drive #hud.bad{border-color:#e4002b;background:#96001c}body.drive #hud.bad 
 
 /* ===== RESPONSIVE: điện thoại, máy tính bảng, ngang/dọc ===== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-button,a.btn,.file,select,summary{touch-action:manipulation}
+button,a.btn,select,summary{touch-action:manipulation}
 /* tai thỏ / thanh điều hướng: chừa lề an toàn */
 .band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
 body{padding-bottom:env(safe-area-inset-bottom)}
@@ -148,7 +147,7 @@ img,video,canvas{max-width:100%}
   .hero{gap:14px}
   .nums strong{font-size:22px}
   .controls{gap:10px}
-  button,.file{padding:0 14px}
+  button{padding:0 14px}
 }
 /* Điện thoại: ≤600px */
 @media(max-width:600px){
@@ -167,7 +166,7 @@ img,video,canvas{max-width:100%}
   .stage .msg b{font-size:16px}
   .controls{gap:10px;margin-top:12px}
   .controls .extra{gap:10px}
-  button,.file,a.btn{min-height:50px;font-size:14px;padding:0 8px;gap:6px;text-align:center;line-height:1.2}
+  button,a.btn{min-height:50px;font-size:14px;padding:0 8px;gap:6px;text-align:center;line-height:1.2}
   label.row.col select,label.row.col input{flex:none;width:100%}
   .steps{padding:12px;font-size:14px}
   .state{padding:12px 14px}

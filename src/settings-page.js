@@ -1,5 +1,5 @@
 import {settings, save, reset} from './settings.js';
-import {audio, play, speak, SOUNDS} from './audio.js';
+import {audio, play, speak, hasFile, loaded, SOUNDS} from './audio.js';
 
 const $ = id => document.getElementById(id);
 const KEYS = ['sens', 'micro', 'fps', 'mir', 'snd', 'vol', 'tts', 'vib'];
@@ -19,10 +19,11 @@ for (const k of KEYS) {
 }
 show();
 
-$('bTest').onclick = () => {
+$('bTest').onclick = async () => {
   audio();
   const k = $('tSel').value;
+  await loaded();
   play(k, true);
-  if (SOUNDS[k].say) speak(SOUNDS[k].say, true);
+  if (SOUNDS[k].say && !hasFile(k)) speak(SOUNDS[k].say, true);
 };
 $('bReset').onclick = () => { reset(); show(); };

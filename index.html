@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Giám sát tài xế</title>
-<meta name="claude:search" content="Ứng dụng web giám sát trạng thái tài xế ô tô: nhận video từ camera hoặc tệp, phân tích khuôn mặt để phát hiện buồn ngủ, ngủ gật, ngáp, mất tập trung và dấu hiệu bất thường, rồi phát cảnh báo bằng âm thanh. Giao diện kiểu bảng đồng hồ xe tối màu với khung video lớn, chỉ số PERCLOS, biểu đồ độ mở mắt và nhật ký sự kiện. Có chế độ lái xe toàn màn hình cho điện thoại hoặc tablet đặt trên xe, cài được như ứng dụng. Còn gọi là driver monitoring system, DMS, cảnh báo ngủ gật.">
+<meta name="claude:search" content="Ứng dụng web giám sát trạng thái tài xế ô tô: nhận video từ camera, phân tích khuôn mặt để phát hiện buồn ngủ, ngủ gật, ngáp, mất tập trung và dấu hiệu bất thường, rồi phát cảnh báo bằng âm thanh. Giao diện kiểu bảng đồng hồ xe tối màu với khung video lớn, chỉ số PERCLOS, biểu đồ độ mở mắt và nhật ký sự kiện. Có chế độ lái xe toàn màn hình cho điện thoại hoặc tablet đặt trên xe, cài được như ứng dụng. Còn gọi là driver monitoring system, DMS, cảnh báo ngủ gật.">
 <link rel="icon" type="image/png" sizes="48x48" href="/icons/icon-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -49,9 +49,7 @@
   <div class="controls">
     <button class="pri" id="bCam" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Bật camera</button>
     <button class="out" id="bDrive" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10.5l6.2 1M20.5 10.5l-6.2 1M12 14.4V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Chế độ lái xe</button>
-    <label class="file" id="lFile"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 10.5l6-3v9l-6-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Mở tệp video<input type="file" id="fVid" accept="video/*" disabled></label>
-    <button id="bCal" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Hiệu chuẩn lại</button>
-    <div class="extra"><button id="bStop" disabled>Dừng</button><button id="bAck" disabled>Tắt chuông</button></div>
+    <div class="extra"><button id="bStop" disabled>Dừng</button><button id="bAck" disabled>Tắt chuông</button><button id="bCal" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Hiệu chuẩn lại</button></div>
   </div>
   <ol class="steps" id="srcNote">
     <li>Đặt máy trên giá trước mặt, thấy rõ cả mặt và hai vai.</li>

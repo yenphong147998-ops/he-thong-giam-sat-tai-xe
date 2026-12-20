@@ -3,10 +3,29 @@ import {settings} from './settings.js';
 
 let ac = null, master = null, lastSpeak = 0;
 
+// Tệp âm thanh cảnh báo (public/audio/<khoá>.mp3). Tải sớm, giải mã khi đã có AudioContext; thiếu tệp thì dùng âm tổng hợp bên dưới.
+const FILES = ["microsleep", "drowsy", "distracted", "noface", "impaired", "camlost"];
+const raw = {}, buf = {}, pending = [];
+for (const k of FILES) {
+  raw[k] = fetch(new URL("audio/" + k + ".mp3", document.baseURI).href).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+}
+function decodeAll() {
+  if (!ac) return;
+  for (const k of FILES) if (!buf[k] && raw[k]) {
+    const p = raw[k]; raw[k] = null;
+    pending.push(p.then(b => b && new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(d => { if (d) buf[k] = d; }).catch(() => {}));
+  }
+}
+// Có tệp âm thanh đã giải mã cho khoá này chưa (khi có, bỏ đọc giọng nói tổng hợp để không chồng tiếng).
+export const loaded = () => Promise.all(pending);
+export const hasFile = k => !!buf[k];
+// Thời lượng tệp (ms), 0 nếu chưa có: dùng để không phát chồng lên chính nó.
+export const fileMs = k => buf[k] ? buf[k].duration * 1000 : 0;
+
 export function audio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   try { if ('speechSynthesis' in window && !audio.done) { audio.done = 1; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); decodeAll(); } catch (e) {}
 }
 
 // Âm thanh: mỗi trạng thái một kiểu âm riêng. note = [tần số Hz, thời lượng s, dạng sóng, tần số kết thúc]
@@ -27,10 +46,30 @@ function out() {
   return master;
 }
 
+// Một kênh phát duy nhất: tại một thời điểm chỉ có MỘT cảnh báo kêu.
+// Khi nhiều điều kiện cùng xảy ra, cảnh báo nghiêm trọng hơn được phát và chặn/ngắt cảnh báo nhẹ hơn.
+const PRIORITY = {microsleep: 6, camlost: 5, drowsy: 4, impaired: 3, noface: 2, distracted: 1, event: 0};
+let cur = null; // {key, pri, until (ms, performance.now), stop()}
+const active = () => cur && performance.now() < cur.until ? cur : null;
+// Có cảnh báo nặng hơn (hoặc bằng, đang kêu) khoá này không?
+export const blocked = key => { const c = active(); return !!c && c.key !== key && c.pri >= (PRIORITY[key] || 0); };
+export function silence() { if (cur) { try { cur.stop(); } catch (e) {} cur = null; } try { speechSynthesis.cancel(); } catch (e) {} }
+
 export function play(key, force) {
-  const S_ = SOUNDS[key]; if (!S_) return; const m = out();
-  if ((settings.snd || force) && m) { let t = ac.currentTime + .02; for (const [f, d, type = 'square', f2] of S_.notes) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.linearRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.9, t + .015); g.gain.setValueAtTime(.9, t + d - .03); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(m); o.start(t); o.stop(t + d + .02); t += d + .06; } }
+  const S_ = SOUNDS[key]; if (!S_) return false; const m = out(), pri = PRIORITY[key] || 0;
+  const c = active();
+  if (c && !force) { if (c.pri >= pri) return false; silence(); }   // đang có tiếng nặng hơn/bằng → bỏ qua; nhẹ hơn → ngắt
+  else if (c && force) silence();
+  if ((settings.snd || force) && m && buf[key]) {
+    const s = ac.createBufferSource(); s.buffer = buf[key]; s.connect(m); s.start();
+    cur = {key, pri, until: performance.now() + buf[key].duration * 1000, stop: () => s.stop()};
+  } else if ((settings.snd || force) && m) {
+    let t = ac.currentTime + .02; const oscs = [];
+    for (const [f, d, type = 'square', f2] of S_.notes) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.linearRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.9, t + .015); g.gain.setValueAtTime(.9, t + d - .03); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(m); o.start(t); o.stop(t + d + .02); oscs.push(o); t += d + .06; }
+    cur = {key, pri, until: performance.now() + (t - ac.currentTime) * 1000, stop: () => oscs.forEach(o => o.stop())};
+  }
   if (settings.vib && S_.vib && navigator.vibrate) try { navigator.vibrate(S_.vib); } catch (e) {}
+  return true;
 }
 
 export function speak(t, force) {

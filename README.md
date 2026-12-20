@@ -1,6 +1,6 @@
 # Giám sát trạng thái tài xế (bản thử nghiệm 0.1)
 
-Ứng dụng web chạy hoàn toàn trong trình duyệt: nhận video (webcam hoặc tệp video), dùng MediaPipe Face Landmarker
+Ứng dụng web chạy hoàn toàn trong trình duyệt: nhận video (webcam), dùng MediaPipe Face Landmarker
 (478 điểm mốc khuôn mặt + blendshapes + ma trận tư thế đầu) để phát hiện:
 
 | Trạng thái | Cách phát hiện (mặc định, độ nhạy "vừa") |

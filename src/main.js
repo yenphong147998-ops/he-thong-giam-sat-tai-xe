@@ -1,6 +1,6 @@
 import {FaceLandmarker, PoseLandmarker, FilesetResolver} from './vendor/vision_bundle.mjs';
 import {settings} from './settings.js';
-import {audio, play, speak, SOUNDS} from './audio.js';
+import {audio, play, speak, silence, blocked, hasFile, fileMs, SOUNDS} from './audio.js';
 {
 const $=id=>document.getElementById(id);
 const vid=$('vid'),ov=$('ov'),octx=ov.getContext('2d'),msg=$('msg'),stage=$('stage');
@@ -12,8 +12,8 @@ function reset(){S={cal:[],base:null,hist:[],closedSince:null,blinkStart:null,bl
 reset();
 
 function setMsg(t,s){msg.replaceChildren();if(t){const b=document.createElement('b');b.textContent=t;msg.append(b);if(s){const p=document.createElement('span');p.textContent=s;msg.append(p)}}msg.style.display=t?'flex':'none'}
-const IDLE=()=>setMsg('Camera đang tắt','Nhấn Bật camera bên dưới để bắt đầu giám sát, hoặc mở một tệp video quay tài xế.');
-function now(){return src==='file'?vid.currentTime*1000:performance.now()}
+const IDLE=()=>setMsg('Camera đang tắt','Nhấn Bật camera bên dưới để bắt đầu giám sát.');
+function now(){return performance.now()}
 function clock(){const d=new Date();return d.toTimeString().slice(0,8)}
 
 async function init(){
@@ -26,36 +26,32 @@ async function init(){
       const popts=d=>({baseOptions:{modelAssetBuffer:pbuf,delegate:d},runningMode:'VIDEO',numPoses:1});
       try{pl=await PoseLandmarker.createFromOptions(fs,popts('GPU'))}catch(e){pl=await PoseLandmarker.createFromOptions(fs,popts('CPU'))}}catch(e){console.warn('Không tải được mô hình tư thế',e)}
     IDLE();
-    $('bCam').disabled=false;$('fVid').disabled=false;
+    $('bCam').disabled=false;
   }catch(e){setMsg('Không tải được mô hình: '+e.message);console.error(e)}
 }
 
 const STATE_SOUND={'NGỦ GẬT!':'microsleep','Buồn ngủ':'drowsy','Mất tập trung':'distracted','Không thấy tài xế':'noface','Nghi suy giảm':'impaired','Mất camera':'camlost'};
 let lastPlay={},lastSay={},camTimer=null;
 function alertTick(key){const S_=SOUNDS[key],n=performance.now();if(!S_||ack)return;
-  if(!lastPlay[key]||n-lastPlay[key]>=S_.every){play(key);lastPlay[key]=n}
-  if(S_.say&&(!lastSay[key]||n-lastSay[key]>=S_.sayEvery)){lastSay[key]=n;speak(S_.say,true)}}
+  if(!lastPlay[key]||n-lastPlay[key]>=Math.max(S_.every,fileMs(key)+600)){if(play(key))lastPlay[key]=n}
+  if(S_.say&&!hasFile(key)&&!blocked(key)&&(!lastSay[key]||n-lastSay[key]>=S_.sayEvery)){lastSay[key]=n;speak(S_.say,true)}}
 function beep(){play('event')}
 
 async function startCam(){
   audio();stop();
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
-  }catch(e){setMsg('Không mở được camera ('+e.name+'). Nếu đang xem trong khung Claude, trình duyệt chặn camera: hãy dùng "Mở tệp video" hoặc chạy bản cục bộ.');return}
+  }catch(e){setMsg('Không mở được camera ('+e.name+'). Nếu đang xem trong khung nhúng, trình duyệt có thể chặn camera: hãy mở ứng dụng trong tab riêng.');return}
   src='camera';vid.srcObject=stream;vid.loop=false;await vid.play();begin();
 }
-function startFile(f){
-  if(!f)return;audio();stop();src='file';vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.loop=false;
-  vid.onloadeddata=()=>{vid.play();begin()};
-}
 function begin(){endDemo();reset();running=true;lockWake();if(stream)stream.getVideoTracks()[0].onended=()=>{log('bad','Camera bị ngắt. Kiểm tra lại thiết bị.');setState('bad','Mất camera','Camera bị ngắt hoặc bị ứng dụng khác chiếm.');ack=false;lastPlay={};lastSay={};stage.classList.add('alarm');clearInterval(camTimer);camTimer=setInterval(()=>alertTick('camlost'),500)};lastVT=-1;setMsg('');applyMirror();['bStop','bCal','bAck','bDrive'].forEach(i=>$(i).disabled=false);log('info','Bắt đầu phân tích ('+(src==='camera'?'camera':'tệp video')+'). Đang hiệu chuẩn…');loop()}
-function stop(){running=false;clearInterval(camTimer);unlockWake();exitDrive();$('bDrive').disabled=true;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(vid.src&&vid.src.startsWith('blob:'))URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.srcObject=null;vid.load();stage.classList.remove('alarm');octx.clearRect(0,0,ov.width,ov.height);$('bStop').disabled=true;$('bCal').disabled=true;$('bAck').disabled=true;if(src)setState('','Đã dừng','Chọn camera hoặc tệp video để chạy lại.');src=null;if(!$('bCam').disabled)IDLE()}
+function stop(){running=false;silence();clearInterval(camTimer);unlockWake();exitDrive();$('bDrive').disabled=true;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(vid.src&&vid.src.startsWith('blob:'))URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.srcObject=null;vid.load();stage.classList.remove('alarm');octx.clearRect(0,0,ov.width,ov.height);$('bStop').disabled=true;$('bCal').disabled=true;$('bAck').disabled=true;if(src)setState('','Đã dừng','Chọn camera hoặc tệp video để chạy lại.');src=null;if(!$('bCam').disabled)IDLE()}
 function applyMirror(){const m=src==='camera'&&settings.mir;vid.classList.toggle('mirror',m);ov.classList.toggle('mirror',m)}
 
 function loop(){
   if(!running)return;
   const pn=performance.now();
-  if(vid.readyState>=2&&vid.currentTime!==lastVT&&!vid.paused&&(src==='file'||pn-lastDet>=1000/+settings.fps-4)){
+  if(vid.readyState>=2&&vid.currentTime!==lastVT&&!vid.paused&&(pn-lastDet>=1000/+settings.fps-4)){
     lastVT=vid.currentTime;lastDet=pn;
     let ts=performance.now();if(ts<=lastTs)ts=lastTs+1;lastTs=ts;
     let r=null;try{r=fl.detectForVideo(vid,ts)}catch(e){console.error(e)}
@@ -63,10 +59,8 @@ function loop(){
       if(pl&&(noFace||pn-lastPose>300)){lastPose=pn;let pts=ts;if(pts<=lastPoseTs)pts=lastPoseTs+1;lastPoseTs=pts;try{S.pose=poseInfo(pl.detectForVideo(vid,pts),now())}catch(e){console.error(e)}}
       analyze(r,now())}
   }
-  if(src==='file'&&vid.ended){running=false;log('info','Hết video.');stage.classList.remove('alarm');return}
   vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(loop):requestAnimationFrame(loop);
 }
-vid.addEventListener('seeked',()=>{if(src==='file'){const b=S.base;reset();S.base=b}});
 
 const d2=(a,b,w,h)=>Math.hypot((a.x-b.x)*w,(a.y-b.y)*h);
 function ear(lm,ix,w,h){const p=ix.map(i=>lm[i]);return(d2(p[1],p[5],w,h)+d2(p[2],p[4],w,h))/(2*d2(p[0],p[3],w,h))}
@@ -161,18 +155,24 @@ function decide(t,o){
   const imp=span<15000?0:Math.round(Math.min(100,Math.max(0,(droop-.1)/.25)*40+Math.min(1,longBlinks/.5)*30+Math.max(0,Math.min(1,(sway-4)/8))*30));
   const closedFor=S.closedSince!==null?t-S.closedSince:0,downFor=S.downSince!==null?t-S.downSince:0,awayFor=S.awaySince!==null?t-S.awaySince:0;
   const micro=+settings.micro;
+  // "Buồn ngủ" chỉ kéo dài khi còn bằng chứng GẦN ĐÂY (10 giây): mắt nhắm nhiều trong 10 giây qua, hoặc vừa ngáp/gật.
+  // Người lái tỉnh táo trở lại thì cảnh báo dừng sau tối đa 10 giây; bộ đếm ngáp/gật được xoá để không báo lặp.
+  const DROWSY_HOLD=10000,lastEv=Math.max(0,...S.yawns,...S.nods);
+  const perHigh=span>=20000&&perclos>=o.cfg.perclos&&closedFrac(t,DROWSY_HOLD)>=o.cfg.perclos*.5;
+  const evHigh=(S.yawns.length>=3||S.nods.length>=2)&&t-lastEv<=DROWSY_HOLD;
+  if(!perHigh&&!evHigh&&S.status==='Buồn ngủ'){S.yawns=[];S.nods=[]}
   if(o.headDrop){st='NGỦ GẬT!';cls='bad';sub=o.why+' Dừng xe ngay!';alarm=true;if(S.status!=='NGỦ GẬT!'){S.nods.push(t)}}
   else if(o.faceAway){st='Mất tập trung';cls='warn';sub='Vẫn thấy tài xế nhưng không thấy mặt '+(o.lost/1000).toFixed(1)+' giây (quay đi hoặc che mặt).'}
   else if(o.noFace){st='Không thấy tài xế';cls='warn';sub='Không nhận ra khuôn mặt và cơ thể hơn 3 giây.'}
   else if(closedFor>=micro||(downFor>1000&&closedFrac(t,1000)>.5)){st='NGỦ GẬT!';cls='bad';sub='Mắt nhắm '+(closedFor/1000).toFixed(1)+' giây. Dừng xe nghỉ ngay.';alarm=true}
-  else if((span>=20000&&perclos>=o.cfg.perclos)||S.yawns.length>=3||S.nods.length>=2){st='Buồn ngủ';cls='warn';sub='Nên dừng xe nghỉ ngơi 15–20 phút.'}
+  else if(perHigh||evHigh){st='Buồn ngủ';cls='warn';sub='Nên dừng xe nghỉ ngơi 15–20 phút.'}
   else if(awayFor>2500){st='Mất tập trung';cls='warn';sub='Nhìn ra khỏi đường '+(awayFor/1000).toFixed(1)+' giây.'}
   else if(imp>=60){st='Nghi suy giảm';cls='warn';sub='Mí mắt sụp, chớp chậm, đầu lắc lư. Kiểm tra lại tình trạng tài xế.'}
   else{st='Tỉnh táo';cls='ok';sub='Không phát hiện dấu hiệu bất thường.'}
   if(st!==S.status){
     if(st!=='Tỉnh táo'||S.status)log(cls==='ok'?'info':cls,st+': '+sub);
     S.status=st;ack=false;lastPlay={};lastSay={};
-    if(cls==='ok')try{speechSynthesis.cancel()}catch(e){}
+    // không ngắt tiếng đang kêu khi đổi trạng thái: để clip phát hết (cảnh báo nặng hơn mới được chen vào, xem audio.js)
   }
   if(STATE_SOUND[st])alertTick(STATE_SOUND[st]);
   stage.classList.toggle('alarm',alarm&&!ack);
@@ -213,11 +213,10 @@ function draw(lm,w,h,p,closed){
 function log(cls,text){
   const ul=$('log');const e=ul.querySelector('.empty');if(e)e.remove();
   const key=cls+text.split(':')[0];const n=performance.now();if(S.lastLog[key]&&n-S.lastLog[key]<1500)return;S.lastLog[key]=n;
-  const li=document.createElement('li');const tm=document.createElement('time');tm.textContent=src==='file'?fmt(vid.currentTime):clock();
+  const li=document.createElement('li');const tm=document.createElement('time');tm.textContent=clock();
   const sp=document.createElement('span');sp.className=cls;sp.textContent=text;li.append(tm,sp);ul.prepend(li);
   while(ul.children.length>200)ul.lastChild.remove();
 }
-const fmt=s=>{s=Math.floor(s);return'video '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 
 async function lockWake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
 function unlockWake(){try{wl&&wl.release()}catch(e){}wl=null}
@@ -275,10 +274,9 @@ async function setupSW(){
 setupSW();
 
 $('bCam').onclick=startCam;
-$('fVid').onchange=e=>{startFile(e.target.files[0]);e.target.value=''};
 $('bStop').onclick=stop;
 $('bCal').onclick=()=>{reset();log('info','Hiệu chuẩn lại. Nhìn thẳng về phía trước.')};
-$('bAck').onclick=()=>{ack=true;stage.classList.remove('alarm');try{speechSynthesis.cancel()}catch(e){}};
+$('bAck').onclick=()=>{ack=true;stage.classList.remove('alarm');silence()};
 $('lSet').onclick=e=>{if(running&&!confirm('Đang giám sát. Mở cài đặt sẽ dừng giám sát. Tiếp tục?'))e.preventDefault()};
 $('bClr').onclick=()=>{$('log').innerHTML='<li class="empty">Chưa có cảnh báo nào trong chuyến này.</li>'};
 $('bCopy').onclick=async()=>{const t=[...$('log').querySelectorAll('li')].map(l=>l.innerText.replace('\n',' ')).join('\n');try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Đã chép'}catch(e){$('bCopy').textContent='Không chép được'}setTimeout(()=>$('bCopy').textContent='Sao chép',1500)};
