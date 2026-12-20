@@ -13,8 +13,8 @@ h2{font-size:22px;font-weight:700;margin-bottom:12px}
 .band{padding:clamp(16px,3vw,32px) max(4vw,16px)}
 .wrap{max-width:1180px;margin:0 auto}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
-@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
-@media(min-width:901px){.steps{font-size:14px;padding:12px 14px;gap:8px}}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:701px){.steps{font-size:14px;padding:12px 14px;gap:8px}}
 header.band{padding-bottom:8px}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
 header .intro{flex:1 1 260px}
@@ -133,3 +133,105 @@ body.drive #hud.warn{border-color:#ffc23d;background:#3c2c00}body.drive #hud.war
 body.drive #hud.bad{border-color:#e4002b;background:#96001c}body.drive #hud.bad b{color:#fff}
 #hud .pc{font-variant-numeric:tabular-nums;font-size:18px;color:#cfd6dd;white-space:nowrap}
 .lim{padding-left:20px;margin:0}
+
+/* ===== RESPONSIVE: điện thoại, máy tính bảng, ngang/dọc ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,a.btn,.file,select,summary{touch-action:manipulation}
+/* tai thỏ / thanh điều hướng: chừa lề an toàn */
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+body{padding-bottom:env(safe-area-inset-bottom)}
+img,video,canvas{max-width:100%}
+.log{overflow-wrap:anywhere}
+
+/* Máy tính bảng (dọc & ngang vừa): 701–1024px */
+@media(min-width:701px) and (max-width:1024px){
+  .hero{gap:14px}
+  .nums strong{font-size:22px}
+  .controls{gap:10px}
+  button,.file{padding:0 14px}
+}
+/* Điện thoại: ≤600px */
+@media(max-width:600px){
+  body{font-size:15px}
+  h2{font-size:20px}
+  .band{padding-top:14px;padding-bottom:14px}
+  .panel{padding:14px;border-radius:14px}
+  header .wrap{gap:10px 12px}
+  header .intro{flex:1 1 100%}
+  header p{font-size:14px}
+  header .inst{width:100%;margin-left:0;justify-content:flex-start}
+  header .inst a.btn,header .inst button{flex:1 1 auto}
+  #offState{flex:1 1 100%;justify-content:center;order:-1;white-space:normal;text-align:center}
+  .stage{border-radius:12px}
+  .stage .msg{padding:16px;font-size:14px}
+  .stage .msg b{font-size:16px}
+  .controls{gap:10px;margin-top:12px}
+  .controls .extra{gap:10px}
+  button,.file,a.btn{min-height:50px;font-size:14px;padding:0 8px;gap:6px;text-align:center;line-height:1.2}
+  label.row.col select,label.row.col input{flex:none;width:100%}
+  .steps{padding:12px;font-size:14px}
+  .state{padding:12px 14px}
+  .nums{gap:8px}
+  .nums div{padding:8px 10px}
+  .nums strong{font-size:22px}
+  .nums small{font-size:12px;display:block;line-height:1.25}
+  .demo{flex-direction:column;align-items:stretch;gap:10px;padding:12px}
+  .demo .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  button.chip{min-height:44px;padding:0 10px}
+  .head{align-items:flex-start}
+  .head span{width:100%}
+  .head span button{flex:1 1 0}
+  .log{max-height:240px;font-size:14px}
+  .log li{grid-template-columns:4.6em minmax(0,1fr)}
+  .grps{gap:10px}
+  .grp{padding:12px 14px}
+  label.row{flex-wrap:wrap;row-gap:8px;padding:12px 0}
+  label.row select{flex:1 1 140px;max-width:100%}
+  input[type=range]{flex:1 1 140px;width:auto;min-width:120px;min-height:32px}
+  input[type=checkbox]{width:28px;height:28px}
+  .testrow select,.testrow button{flex:1 1 100%}
+  details.panel summary{padding:14px}
+  details.panel .body{padding:0 14px 14px}
+  #toast{left:12px;right:12px;width:auto;transform:translate(0,150%);max-width:none;bottom:calc(12px + env(safe-area-inset-bottom))}
+  #toast.on{transform:translate(0,0)}
+  #toast button{min-height:44px}
+  #iosBox{padding:12px}
+  #iosBox .card{padding:16px}
+}
+/* Điện thoại rất nhỏ */
+@media(max-width:360px){
+  .controls{grid-template-columns:minmax(0,1fr)}
+  .controls .extra{grid-template-columns:minmax(0,1fr)}
+  .nums strong{font-size:19px}
+  h1{font-size:24px}
+}
+
+/* Điện thoại xoay ngang (thấp): camera cạnh trạng thái, bỏ giới hạn cao */
+@media(max-height:500px) and (orientation:landscape){
+  .band{padding-top:8px;padding-bottom:8px}
+  header p{display:none}
+  header .intro{flex-basis:auto}
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none}
+  .stage{max-height:none}
+  .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps{display:none}
+  .state b{font-size:28px}
+}
+
+/* Chế độ lái xe: dùng dvh, HUD gọn khi màn hình thấp */
+body.drive .stage{inset:0 env(safe-area-inset-right,0) var(--hudh,0px) env(safe-area-inset-left,0)}
+@media(max-width:600px){
+  body.drive #hud{gap:8px 12px;padding-top:10px}
+  #hud .t{flex:1 1 100%}
+  #hud .k{flex:1 1 100%}
+  #hud .k button{flex:1 1 0;min-height:52px;font-size:16px}
+  #hud .pc{font-size:15px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  body.drive #hud{flex-wrap:nowrap;padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  #hud .t{flex:1 1 auto}
+  #hud b{font-size:clamp(26px,7vh,44px)}
+  #hud span{font-size:14px}
+  #hud button{min-height:44px;font-size:15px}
+  body.drive #hud{border-top-width:6px}
+}
