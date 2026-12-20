@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giám sát tài xế</title>
+<meta name="claude:search" content="Ứng dụng web giám sát trạng thái tài xế ô tô: nhận video từ camera hoặc tệp, phân tích khuôn mặt để phát hiện buồn ngủ, ngủ gật, ngáp, mất tập trung và dấu hiệu bất thường, rồi phát cảnh báo bằng âm thanh. Giao diện kiểu bảng đồng hồ xe tối màu với khung video lớn, chỉ số PERCLOS, biểu đồ độ mở mắt và nhật ký sự kiện. Có chế độ lái xe toàn màn hình cho điện thoại hoặc tablet đặt trên xe, cài được như ứng dụng. Còn gọi là driver monitoring system, DMS, cảnh báo ngủ gật.">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/icon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111513" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Giám sát TX">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="/src/style.css">
+<script>window.__bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;document.dispatchEvent(new Event('bip'))});</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="intro">
+    <h1>Giám sát trạng thái tài xế</h1>
+    <p>Phát hiện ngủ gật và mất tập trung ngay trong trình duyệt. Video không rời khỏi máy.</p>
+  </div>
+  <div class="inst"><small id="offState"></small><a class="btn" id="lSet" href="settings.html"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Cài đặt</a><button class="hideApp" id="bInstall" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Cài ứng dụng</button></div>
+</div></header>
+<div id="iosBox" role="dialog" aria-modal="true" aria-labelledby="iosT"><div class="card">
+  <h2 id="iosT">Cài ứng dụng lên máy</h2>
+  <div id="iosBody"></div>
+  <button class="pri" id="iosOk">Đã hiểu</button>
+</div></div>
+<div id="toast" role="status" aria-live="polite"><span id="toastT"></span><button id="toastB" hidden></button><button id="toastX" aria-label="Đóng">✕</button></div>
+
+<main class="band" style="padding-top:8px"><div class="wrap stack">
+
+<div class="hero">
+<section class="panel">
+  <div class="stage" id="stage">
+    <video id="vid" playsinline muted></video>
+    <canvas id="ov"></canvas>
+    <div class="msg" id="msg"><b>Đang tải mô hình nhận diện khuôn mặt…</b></div>
+  </div>
+  <div id="hud"><div class="t"><b id="hTxt">–</b><span id="hSub"></span></div><span class="pc" id="hPc"></span><div class="k"><button id="hAck">Tắt chuông</button><button id="hExit">Thoát</button></div></div>
+  <div class="controls">
+    <button class="pri" id="bCam" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Bật camera</button>
+    <button class="out" id="bDrive" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10.5l6.2 1M20.5 10.5l-6.2 1M12 14.4V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Chế độ lái xe</button>
+    <label class="file" id="lFile"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 10.5l6-3v9l-6-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Mở tệp video<input type="file" id="fVid" accept="video/*" disabled></label>
+    <button id="bCal" disabled><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Hiệu chuẩn lại</button>
+    <div class="extra"><button id="bStop" disabled>Dừng</button><button id="bAck" disabled>Tắt chuông</button></div>
+  </div>
+  <ol class="steps" id="srcNote">
+    <li>Đặt máy trên giá trước mặt, thấy rõ cả mặt và hai vai.</li>
+    <li>Nhấn Bật camera, nhìn thẳng 3 giây để hệ thống hiệu chuẩn.</li>
+    <li>Bật Chế độ lái xe trước khi xuất phát: chữ lớn, màn hình luôn sáng.</li>
+  </ol>
+</section>
+
+<section class="panel">
+  <div class="state" id="state"><small class="eyebrow">Trạng thái hiện tại</small><b id="stTxt">Chưa chạy</b><span id="stSub">Bật camera để bắt đầu giám sát.</span></div>
+  <div class="meters">
+    <div class="m"><div class="top"><span>Buồn ngủ (PERCLOS 60 giây)</span><em id="vPer">–</em></div><div class="bar"><i id="mPer"></i></div></div>
+    <div class="m"><div class="top"><span>Độ mở mắt so với lúc tỉnh</span><em id="vEye">–</em></div><div class="bar"><i id="mEye"></i></div></div>
+    <div class="m"><div class="top"><span>Mất tập trung (lệch đầu)</span><em id="vPose">–</em></div><div class="bar"><i id="mPose"></i></div></div>
+    <div class="m"><div class="top"><span>Nghi suy giảm (thử nghiệm)</span><em id="vImp">–</em></div><div class="bar"><i id="mImp"></i></div></div>
+  </div>
+  <div class="nums">
+    <div><strong id="nBlink">–</strong><small>chớp mắt/phút</small></div>
+    <div><strong id="nYawn">–</strong><small>lần ngáp (5 phút)</small></div>
+    <div><strong id="nNod">–</strong><small>lần gật đầu (5 phút)</small></div>
+  </div>
+  <div class="demo" role="group" aria-label="Minh hoạ trạng thái">
+    <p><b>Minh hoạ trạng thái</b>Xem giao diện khi có cảnh báo, không cần camera.</p>
+    <div class="chips"><button class="chip" data-demo="ok">Tỉnh táo</button><button class="chip" data-demo="drowsy">Buồn ngủ</button><button class="chip" data-demo="micro">Ngủ gật</button><button class="chip" data-demo="away">Mất tập trung</button></div>
+  </div>
+</section>
+</div>
+
+<section class="panel">
+    <div class="head"><h2>Nhật ký cảnh báo</h2><span><button class="sm" id="bCopy">Sao chép</button><button class="sm del" id="bClr">Xoá</button></span></div>
+    <ul class="log" id="log"><li class="empty">Chưa có cảnh báo nào trong chuyến này.</li></ul>
+</section>
+
+<details class="panel">
+  <summary><h2>Cách hệ thống quyết định</h2></summary>
+  <div class="body">
+  <ul class="lim">
+    <li><b>Ngủ gật</b>: mắt nhắm liên tục quá ngưỡng (mặc định 1,5 giây) hoặc đầu gục xuống trên 1 giây. Chuông kêu liên tục đến khi mắt mở lại.</li>
+    <li><b>Buồn ngủ</b>: PERCLOS (tỷ lệ thời gian mắt nhắm trong 60 giây) từ 15%, hoặc từ 3 lần ngáp hay 2 lần gật đầu trong 5 phút.</li>
+    <li><b>Mất tập trung</b>: đầu quay ngang quá 30° hoặc cúi quá 25° so với lúc hiệu chuẩn, kéo dài trên 2,5 giây.</li>
+    <li><b>Nghi suy giảm / say</b>: điểm tổng hợp từ mí mắt sụp kéo dài, thời gian chớp mắt dài, và đầu lắc lư. Chỉ để tham khảo, không thay thế máy đo nồng độ cồn.</li>
+    <li><b>Gục đầu khi mất mặt</b>: hệ thống theo dõi thêm vai và đầu. Nếu đầu tụt sát xuống vai hơn 0,7 giây, hoặc đầu đang cúi dần / mắt nhắm ngay trước khi mất mặt, báo NGỦ GẬT ngay mà không chờ.</li>
+    <li><b>Không thấy mặt</b>: vẫn thấy vai và đầu ở vị trí bình thường nhưng không thấy mặt quá 3 giây thì báo Mất tập trung; không thấy cả người thì báo Không thấy tài xế.</li>
+    <li><b>Âm thanh</b>: mỗi trường hợp có một kiểu âm riêng, lặp lại kèm giọng nói tiếng Việt cho đến khi hết bất thường hoặc bấm "Tắt chuông" (chỉ tắt cho lần cảnh báo đó). Ngủ gật dùng còi hú liên tục. Thử từng âm trong Cài đặt.</li>
+  </ul>
+  <p class="note">Chỉ số "say" chỉ là suy đoán từ mí mắt sụp, chớp chậm và đầu lắc lư. Video không thể khẳng định nồng độ cồn. Hạn chế: kính râm, ánh sáng ban đêm yếu (cần camera hồng ngoại), camera đặt lệch nhiều có thể làm sai kết quả. Đây là bản thử nghiệm, chưa được kiểm định như thiết bị an toàn.</p>
+  </div>
+</details>
+</div></main>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

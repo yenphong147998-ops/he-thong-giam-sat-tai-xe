@@ -1,0 +1,15 @@
+{
+  "name": "driver-monitor",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "description": "Giám sát trạng thái tài xế: phát hiện ngủ gật và mất tập trung ngay trong trình duyệt.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
