@@ -95,7 +95,6 @@ function analyze(r,t){
     const ratio=P&&P.person&&S.base&&S.base.pr?P.ratio/S.base.pr:null;
     const headDown=ratio!==null&&ratio<cfg.drop,headUp=ratio!==null&&!headDown;
     if(headDown){if(S.headDownSince===null)S.headDownSince=t}else S.headDownSince=null;
-    if(P)drawPose(P,w,h,headDown);
     if(!S.base){if(lost>3000)decide(t,{noFace:true,cfg});return}
     S.faceBack=null;
     if(headDown&&t-S.headDownSince>=700)S.latch='Đầu gục xuống gần vai, không thấy mặt.';
@@ -202,12 +201,8 @@ function demo(k){if(running)return;const d=DEMO[k];clearTimeout(demoT);demoOn=tr
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>demo(b.dataset.demo));
 
 function draw(lm,w,h,p,closed){
-  const c=octx,col=closed?'#e4002b':'#2fd1b0';
-  c.lineWidth=Math.max(2,w/400);
-  for(const ix of [L_EYE,R_EYE,[61,81,13,311,291,402,14,178]]){c.beginPath();ix.forEach((i,k)=>{const x=lm[i].x*w,y=lm[i].y*h;k?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.strokeStyle=ix.length===8?'#7aa7ff':col;c.stroke()}
+  const c=octx;
   c.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<lm.length;i+=6){c.fillRect(lm[i].x*w-1,lm[i].y*h-1,2,2)}
-  const n=lm[1],L=w/6,D=Math.PI/180;
-  c.beginPath();c.moveTo(n.x*w,n.y*h);c.lineTo(n.x*w+Math.sin(p.yaw*D)*L,n.y*h-Math.sin(p.pitch*D)*L);c.strokeStyle='#ffc23d';c.lineWidth=Math.max(3,w/250);c.stroke();
 }
 
 function log(cls,text){
